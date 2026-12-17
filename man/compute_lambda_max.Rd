@@ -12,7 +12,8 @@ compute_lambda_max(
   groups_z,
   alpha = 0.5,
   family = c("gaussian", "binomial", "cox"),
-  status = NULL
+  status = NULL,
+  zlinear = TRUE
 )
 }
 \arguments{
@@ -31,6 +32,10 @@ compute_lambda_max(
 \item{family}{Family; \code{"gaussian"}, \code{"binomial"} or \code{"cox"}. Default: \code{"gaussian"}.}
 
 \item{status}{Event indicator; required for \code{family = "cox"}. Default: \code{NULL}.}
+
+\item{zlinear}{Logical; include the unpenalized modifier main effects
+\code{theta0}. \code{FALSE} fixes \code{theta0 = 0}, so that only the
+intercept is unpenalized. Default: \code{TRUE}.}
 }
 \value{
 Numeric lambda maximum.
@@ -39,7 +44,8 @@ Numeric lambda maximum.
 Compute a value of lambda at which the zero solution (all penalized
 coefficients equal to zero) is optimal. The unpenalized coefficients are
 first estimated from the null model (least squares, logistic regression or
-Cox regression on \code{Z}). Let \eqn{g_j = (x_j^\top r_0,
+Cox regression on \code{Z}, or on the intercept only when
+\code{zlinear = FALSE}). Let \eqn{g_j = (x_j^\top r_0,
 \{Z^\top(x_j \odot r_0)\}^\top)^\top / n} be the null score of predictor
 \eqn{j}, where \eqn{r_0} is the null residual (Gaussian), \eqn{y - \hat\mu_0}
 (binomial) or the null martingale residual (Cox).

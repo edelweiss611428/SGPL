@@ -27,7 +27,8 @@ SGPL_fit(
   beta_init = NULL,
   Theta_init = NULL,
   cached = TRUE,
-  status = NULL
+  status = NULL,
+  zlinear = TRUE
 )
 }
 \arguments{
@@ -90,6 +91,12 @@ same algorithm. Default: \code{TRUE}.}
 
 \item{status}{Event indicator (1 = event, 0 = censored); required for
 \code{family = "cox"} and ignored otherwise. Default: \code{NULL}.}
+
+\item{zlinear}{Logical; include the unpenalized modifier main effects
+\code{theta0}. \code{FALSE} fixes \code{theta0 = 0}, so that only the
+intercept is unpenalized. Default: \code{TRUE}. With many
+modifiers relative to \eqn{n}, the unpenalized \code{theta0} can overfit.
+\code{theta0_init} is ignored when \code{zlinear = FALSE}.}
 }
 \value{
 A list containing estimated coefficients and optimization

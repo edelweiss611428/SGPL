@@ -100,7 +100,8 @@ Rcpp::List sgpl_fit_cpp(
     Rcpp::Nullable<arma::vec> theta0_init_r = R_NilValue,
     std::string family = "gaussian",
     Rcpp::Nullable<arma::vec> status_r = R_NilValue,
-    double prox_tol = 1e-10, int prox_maxit = 10000
+    double prox_tol = 1e-10, int prox_maxit = 10000,
+    bool zlinear = true
 ){
   int n = X.n_rows;
   int p = X.n_cols;
@@ -166,7 +167,7 @@ Rcpp::List sgpl_fit_cpp(
       beta0 = std::log(p_bar / (1.0 - p_bar));
     }
   }
-  if (family != "gaussian" && theta0_init_r.isNotNull()) {
+  if (zlinear && family != "gaussian" && theta0_init_r.isNotNull()) {
     theta0 = Rcpp::as<arma::vec>(theta0_init_r);
     if ((int)theta0.n_elem != K) stop("theta0_init has incorrect length");
   }
@@ -182,7 +183,7 @@ Rcpp::List sgpl_fit_cpp(
   bool screen_ok = use_screen && lam1 > 0.0;
 
   arma::mat Q;
-  if (is_gauss) Q = arma::orth(arma::join_rows(arma::ones<arma::vec>(n), Z));
+  if (is_gauss) Q = arma::orth(unpenalized_design(Z, zlinear));
 
   // Loss with the unpenalized coefficients fixed (binomial / cox) or
   // profiled out (gaussian)
@@ -231,8 +232,8 @@ Rcpp::List sgpl_fit_cpp(
     // Unpenalized block (binomial / cox)
     if (!is_gauss) {
       arma::vec eta_pen = predict_sgpl_cpp(X, Z, beta, Theta, 0.0, arma::vec());
-      if (family == "binomial") update_intercepts_logit(Z, y, eta_pen, beta0, theta0);
-      else update_intercepts_cox(cox, Z, eta_pen, theta0);
+      if (family == "binomial") update_intercepts_logit(Z, y, eta_pen, beta0, theta0, 25, 1e-8, zlinear);
+      else update_intercepts_cox(cox, Z, eta_pen, theta0, 25, 1e-8, zlinear);
     }
 
     for (int l = 1; l <= L; l++) {
@@ -328,7 +329,7 @@ Rcpp::List sgpl_fit_cpp(
   }
 
   // Recover the profiled coefficients (gaussian)
-  if (is_gauss) update_intercepts_gaussian(X, Z, y, beta, Theta, beta0, theta0);
+  if (is_gauss) update_intercepts_gaussian(X, Z, y, beta, Theta, beta0, theta0, zlinear);
 
   return Rcpp::List::create(
     Named("beta") = beta,

@@ -62,6 +62,11 @@
 #' same algorithm. Default: \code{TRUE}.
 #' @param status Event indicator (1 = event, 0 = censored); required for
 #' \code{family = "cox"} and ignored otherwise. Default: \code{NULL}.
+#' @param zlinear Logical; include the unpenalized modifier main effects
+#' \code{theta0}. \code{FALSE} fixes \code{theta0 = 0}, so that only the
+#' intercept is unpenalized. Default: \code{TRUE}. With many
+#' modifiers relative to \eqn{n}, the unpenalized \code{theta0} can overfit.
+#' \code{theta0_init} is ignored when \code{zlinear = FALSE}.
 #' @return A list containing estimated coefficients and optimization
 #' diagnostics.
 #'
@@ -84,7 +89,7 @@ SGPL_fit = function(X, Z, y,
                     use_screen = TRUE, verbose = TRUE,
                     beta0_init = NULL, theta0_init = NULL,
                     beta_init = NULL, Theta_init = NULL, cached = TRUE,
-                    status = NULL) {
+                    status = NULL, zlinear = TRUE) {
 
   # family validation
   family = match.arg(family)
@@ -118,6 +123,9 @@ SGPL_fit = function(X, Z, y,
 
   if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) || alpha < 0 || alpha > 1)
     stop("alpha must lie in [0, 1].")
+
+  if (!is.logical(zlinear) || length(zlinear) != 1 || is.na(zlinear))
+    stop("zlinear must be TRUE or FALSE.")
 
   # extra response check for binomial model
   if (family == "binomial") {
@@ -182,7 +190,8 @@ SGPL_fit = function(X, Z, y,
       beta0_init_r = beta0_init,
       theta0_init_r = theta0_init,
       family = family,
-      status_r = status
+      status_r = status,
+      zlinear = zlinear
     )
   } else{
     # route to the appropriate rcpp solver
@@ -204,7 +213,8 @@ SGPL_fit = function(X, Z, y,
       beta0_init_r = beta0_init,
       theta0_init_r = theta0_init,
       family = family,
-      status_r = status
+      status_r = status,
+      zlinear = zlinear
     )
 
   }
@@ -219,6 +229,7 @@ SGPL_fit = function(X, Z, y,
 
   # preserve the structural family metadata in the returned object
   fit$family = family
+  fit$zlinear = zlinear
   class(fit) = "sgpl"
 
   fit
@@ -272,7 +283,8 @@ SGPL_predict = function(X, Z, beta, Theta, beta0 = 0, theta0 = NULL) {
 #' Compute a value of lambda at which the zero solution (all penalized
 #' coefficients equal to zero) is optimal. The unpenalized coefficients are
 #' first estimated from the null model (least squares, logistic regression or
-#' Cox regression on \code{Z}). Let \eqn{g_j = (x_j^\top r_0,
+#' Cox regression on \code{Z}, or on the intercept only when
+#' \code{zlinear = FALSE}). Let \eqn{g_j = (x_j^\top r_0,
 #' \{Z^\top(x_j \odot r_0)\}^\top)^\top / n} be the null score of predictor
 #' \eqn{j}, where \eqn{r_0} is the null residual (Gaussian), \eqn{y - \hat\mu_0}
 #' (binomial) or the null martingale residual (Cox).
@@ -299,6 +311,9 @@ SGPL_predict = function(X, Z, beta, Theta, beta0 = 0, theta0 = NULL) {
 #' @param alpha Mixing parameter. Default: \code{0.5}.
 #' @param family Family; \code{"gaussian"}, \code{"binomial"} or \code{"cox"}. Default: \code{"gaussian"}.
 #' @param status Event indicator; required for \code{family = "cox"}. Default: \code{NULL}.
+#' @param zlinear Logical; include the unpenalized modifier main effects
+#' \code{theta0}. \code{FALSE} fixes \code{theta0 = 0}, so that only the
+#' intercept is unpenalized. Default: \code{TRUE}.
 #' @return Numeric lambda maximum.
 #' @examples
 #' set.seed(1)
@@ -312,7 +327,7 @@ SGPL_predict = function(X, Z, beta, Theta, beta0 = 0, theta0 = NULL) {
 
 compute_lambda_max <- function(X, Z, y, groups_x, groups_z, alpha = 0.5,
                                family = c("gaussian", "binomial", "cox"),
-                               status = NULL) {
+                               status = NULL, zlinear = TRUE) {
   # family validation
   family <- match.arg(family)
 
@@ -327,6 +342,9 @@ compute_lambda_max <- function(X, Z, y, groups_x, groups_z, alpha = 0.5,
   if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) || alpha < 0 || alpha > 1)
     stop("alpha must lie in [0, 1].")
 
+  if (!is.logical(zlinear) || length(zlinear) != 1 || is.na(zlinear))
+    stop("zlinear must be TRUE or FALSE.")
+
   # response validation
   if (family == "binomial" && !all(y %in% c(0, 1)))
     stop("For binomial family, y must only contain 0s and 1s.")
@@ -335,7 +353,8 @@ compute_lambda_max <- function(X, Z, y, groups_x, groups_z, alpha = 0.5,
     stop("For cox family, status must be supplied.")
 
   compute_lambda_max_cpp(X, Z, as.numeric(y), alpha, family,
-                         if (family == "cox") as.numeric(status) else NULL)
+                         if (family == "cox") as.numeric(status) else NULL,
+                         zlinear)
 }
 
 #' Cross-Validation for SGPL
@@ -363,6 +382,9 @@ compute_lambda_max <- function(X, Z, y, groups_x, groups_z, alpha = 0.5,
 #' @param cached Logical; whether or not to use the cached implementation (faster). Default: \code{TRUE}.
 #' @param warmup Logical; whether or not to use warm starts along the lambda path. Default: \code{TRUE}.
 #' @param status Event indicator; required for \code{family = "cox"}. Default: \code{NULL}.
+#' @param zlinear Logical; include the unpenalized modifier main effects
+#' \code{theta0}. \code{FALSE} fixes \code{theta0 = 0}, so that only the
+#' intercept is unpenalized. Default: \code{TRUE}.
 #' @return Cross-validation results and selected lambdas.
 #'
 #' @examples
@@ -380,7 +402,7 @@ SGPL_CV = function(X, Z, y,
                    groups_x = NULL, groups_z = NULL,
                    nfolds = 5, max_iter_out = 200, max_iter_in = 50,
                    tol_out = 1e-5, tol_in = 1e-5, cached = TRUE, warmup = TRUE,
-                   status = NULL) {
+                   status = NULL, zlinear = TRUE) {
 
   # family validation
   family = match.arg(family)
@@ -391,12 +413,15 @@ SGPL_CV = function(X, Z, y,
 
   n = nrow(X)
 
+  if (!is.logical(zlinear) || length(zlinear) != 1 || is.na(zlinear))
+    stop("zlinear must be TRUE or FALSE.")
+
   # response validation
   if (family == "cox" && is.null(status))
     stop("For cox family, status must be supplied.")
 
   if (is.null(lambda_seq)) {
-    lam_max = compute_lambda_max(X, Z, y, groups_x, groups_z, alpha, family, status)
+    lam_max = compute_lambda_max(X, Z, y, groups_x, groups_z, alpha, family, status, zlinear)
     # Section 4.3: 25 log-spaced values from lambda_max to 0.005 * lambda_max
     lambda_seq = exp(seq(log(lam_max), log(lam_max * 0.005), length.out = 25))
   }
@@ -457,7 +482,8 @@ SGPL_CV = function(X, Z, y,
         beta0_init = warm_beta0,
         theta0_init = warm_theta0,
         verbose = FALSE, cached = cached,
-        status = if (family == "cox") status[tr] else NULL
+        status = if (family == "cox") status[tr] else NULL,
+        zlinear = zlinear
       )
 
       if (family == "gaussian") {
@@ -519,7 +545,8 @@ SGPL_CV = function(X, Z, y,
     idx_1se = idx_1se,
     cv_error = cv_err,
     foldid = fids,
-    family = family
+    family = family,
+    zlinear = zlinear
   )
 
   class(out) = "sgpl_cv"
