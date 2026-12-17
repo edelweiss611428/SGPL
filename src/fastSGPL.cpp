@@ -18,7 +18,8 @@ using namespace arma;
 //   * gaussian: (beta0, theta0) are profiled out and recovered at the end;
 //     binomial / cox: the unpenalized block is updated once per outer iteration
 //     (cox: theta0 only; beta0 is absorbed into the baseline hazard);
-//   * family = "cox" added (y = observed times, status_r = event indicators).
+//   * family = "cox" added (y = observed times, status_r = event indicators);
+//   * zlinear = false fixes theta0 = 0, so the unpenalized block is beta0 only.
 
 // [[Rcpp::export]]
 Rcpp::List fast_sgpl_fit_cpp6(
@@ -37,7 +38,8 @@ Rcpp::List fast_sgpl_fit_cpp6(
     Rcpp::Nullable<arma::vec> theta0_init_r = R_NilValue,
     std::string family = "gaussian",
     Rcpp::Nullable<arma::vec> status_r = R_NilValue,
-    double prox_tol = 1e-10, int prox_maxit = 10000
+    double prox_tol = 1e-10, int prox_maxit = 10000,
+    bool zlinear = true
 ) {
   const int n = X.n_rows;
   const int p = X.n_cols;
@@ -91,7 +93,7 @@ Rcpp::List fast_sgpl_fit_cpp6(
       beta0 = std::log(p_bar / (1.0 - p_bar));
     }
   }
-  if (family != "gaussian" && theta0_init_r.isNotNull()) {
+  if (zlinear && family != "gaussian" && theta0_init_r.isNotNull()) {
     theta0 = Rcpp::as<arma::vec>(theta0_init_r);
     if ((int)theta0.n_elem != K) Rcpp::stop("theta0_init has incorrect length");
   }
@@ -103,7 +105,7 @@ Rcpp::List fast_sgpl_fit_cpp6(
 
   // --- Profiling (gaussian) ---
   arma::mat Q;
-  if (is_gauss) Q = arma::orth(arma::join_rows(arma::ones<arma::vec>(n), Z));
+  if (is_gauss) Q = arma::orth(unpenalized_design(Z, zlinear));
 
   // --- Block data ---
   std::vector<arma::mat> X_blocks(L);
@@ -163,9 +165,9 @@ Rcpp::List fast_sgpl_fit_cpp6(
 
     // Unpenalized block (binomial / cox), with the penalized fit held fixed
     if (family == "binomial") {
-      update_intercepts_logit(Z, y, eta_pen, beta0, theta0);
+      update_intercepts_logit(Z, y, eta_pen, beta0, theta0, 25, 1e-8, zlinear);
     } else if (family == "cox") {
-      update_intercepts_cox(cox, Z, eta_pen, theta0);
+      update_intercepts_cox(cox, Z, eta_pen, theta0, 25, 1e-8, zlinear);
     }
     if (!is_gauss) {
       offset = beta0 + Z * theta0;
@@ -299,7 +301,7 @@ Rcpp::List fast_sgpl_fit_cpp6(
   }
 
   // Recover the profiled coefficients (gaussian)
-  if (is_gauss) update_intercepts_gaussian(X, Z, y, beta, Theta, beta0, theta0);
+  if (is_gauss) update_intercepts_gaussian(X, Z, y, beta, Theta, beta0, theta0, zlinear);
 
   return Rcpp::List::create(
     Named("beta") = beta,

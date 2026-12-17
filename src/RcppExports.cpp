@@ -12,8 +12,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // fast_sgpl_fit_cpp6
-Rcpp::List fast_sgpl_fit_cpp6(const arma::mat& X, const arma::mat& Z, const arma::vec& y, double lambda, double alpha, Rcpp::Nullable<arma::uvec> groups_x_r, Rcpp::Nullable<arma::uvec> groups_z_r, int max_iter_out, int max_iter_in, double tol_out, double tol_in, Rcpp::Nullable<double> t_init_r, double bt_factor, int bt_max, bool use_screen, bool verbose, Rcpp::Nullable<arma::vec> beta_init_r, Rcpp::Nullable<arma::mat> Theta_init_r, Rcpp::Nullable<double> beta0_init_r, Rcpp::Nullable<arma::vec> theta0_init_r, std::string family, Rcpp::Nullable<arma::vec> status_r, double prox_tol, int prox_maxit);
-RcppExport SEXP _SGPL_fast_sgpl_fit_cpp6(SEXP XSEXP, SEXP ZSEXP, SEXP ySEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP groups_x_rSEXP, SEXP groups_z_rSEXP, SEXP max_iter_outSEXP, SEXP max_iter_inSEXP, SEXP tol_outSEXP, SEXP tol_inSEXP, SEXP t_init_rSEXP, SEXP bt_factorSEXP, SEXP bt_maxSEXP, SEXP use_screenSEXP, SEXP verboseSEXP, SEXP beta_init_rSEXP, SEXP Theta_init_rSEXP, SEXP beta0_init_rSEXP, SEXP theta0_init_rSEXP, SEXP familySEXP, SEXP status_rSEXP, SEXP prox_tolSEXP, SEXP prox_maxitSEXP) {
+Rcpp::List fast_sgpl_fit_cpp6(const arma::mat& X, const arma::mat& Z, const arma::vec& y, double lambda, double alpha, Rcpp::Nullable<arma::uvec> groups_x_r, Rcpp::Nullable<arma::uvec> groups_z_r, int max_iter_out, int max_iter_in, double tol_out, double tol_in, Rcpp::Nullable<double> t_init_r, double bt_factor, int bt_max, bool use_screen, bool verbose, Rcpp::Nullable<arma::vec> beta_init_r, Rcpp::Nullable<arma::mat> Theta_init_r, Rcpp::Nullable<double> beta0_init_r, Rcpp::Nullable<arma::vec> theta0_init_r, std::string family, Rcpp::Nullable<arma::vec> status_r, double prox_tol, int prox_maxit, bool zlinear);
+RcppExport SEXP _SGPL_fast_sgpl_fit_cpp6(SEXP XSEXP, SEXP ZSEXP, SEXP ySEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP groups_x_rSEXP, SEXP groups_z_rSEXP, SEXP max_iter_outSEXP, SEXP max_iter_inSEXP, SEXP tol_outSEXP, SEXP tol_inSEXP, SEXP t_init_rSEXP, SEXP bt_factorSEXP, SEXP bt_maxSEXP, SEXP use_screenSEXP, SEXP verboseSEXP, SEXP beta_init_rSEXP, SEXP Theta_init_rSEXP, SEXP beta0_init_rSEXP, SEXP theta0_init_rSEXP, SEXP familySEXP, SEXP status_rSEXP, SEXP prox_tolSEXP, SEXP prox_maxitSEXP, SEXP zlinearSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -41,13 +41,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::Nullable<arma::vec> >::type status_r(status_rSEXP);
     Rcpp::traits::input_parameter< double >::type prox_tol(prox_tolSEXP);
     Rcpp::traits::input_parameter< int >::type prox_maxit(prox_maxitSEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_sgpl_fit_cpp6(X, Z, y, lambda, alpha, groups_x_r, groups_z_r, max_iter_out, max_iter_in, tol_out, tol_in, t_init_r, bt_factor, bt_max, use_screen, verbose, beta_init_r, Theta_init_r, beta0_init_r, theta0_init_r, family, status_r, prox_tol, prox_maxit));
+    Rcpp::traits::input_parameter< bool >::type zlinear(zlinearSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_sgpl_fit_cpp6(X, Z, y, lambda, alpha, groups_x_r, groups_z_r, max_iter_out, max_iter_in, tol_out, tol_in, t_init_r, bt_factor, bt_max, use_screen, verbose, beta_init_r, Theta_init_r, beta0_init_r, theta0_init_r, family, status_r, prox_tol, prox_maxit, zlinear));
     return rcpp_result_gen;
 END_RCPP
 }
 // compute_lambda_max_cpp
-double compute_lambda_max_cpp(const arma::mat& X, const arma::mat& Z, const arma::vec& y, double alpha, std::string family, Rcpp::Nullable<arma::vec> status_r);
-RcppExport SEXP _SGPL_compute_lambda_max_cpp(SEXP XSEXP, SEXP ZSEXP, SEXP ySEXP, SEXP alphaSEXP, SEXP familySEXP, SEXP status_rSEXP) {
+double compute_lambda_max_cpp(const arma::mat& X, const arma::mat& Z, const arma::vec& y, double alpha, std::string family, Rcpp::Nullable<arma::vec> status_r, bool zlinear);
+RcppExport SEXP _SGPL_compute_lambda_max_cpp(SEXP XSEXP, SEXP ZSEXP, SEXP ySEXP, SEXP alphaSEXP, SEXP familySEXP, SEXP status_rSEXP, SEXP zlinearSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -57,7 +58,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
     Rcpp::traits::input_parameter< std::string >::type family(familySEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<arma::vec> >::type status_r(status_rSEXP);
-    rcpp_result_gen = Rcpp::wrap(compute_lambda_max_cpp(X, Z, y, alpha, family, status_r));
+    Rcpp::traits::input_parameter< bool >::type zlinear(zlinearSEXP);
+    rcpp_result_gen = Rcpp::wrap(compute_lambda_max_cpp(X, Z, y, alpha, family, status_r, zlinear));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -111,8 +113,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // sgpl_fit_cpp
-Rcpp::List sgpl_fit_cpp(const arma::mat& X, const arma::mat& Z, const arma::vec& y, double lambda, double alpha, Rcpp::Nullable<arma::uvec> groups_x_r, Rcpp::Nullable<arma::uvec> groups_z_r, int max_iter_out, int max_iter_in, double tol_out, double tol_in, Rcpp::Nullable<double> t_init_r, double bt_factor, int bt_max, bool use_screen, bool verbose, Rcpp::Nullable<arma::vec> beta_init_r, Rcpp::Nullable<arma::mat> Theta_init_r, Rcpp::Nullable<double> beta0_init_r, Rcpp::Nullable<arma::vec> theta0_init_r, std::string family, Rcpp::Nullable<arma::vec> status_r, double prox_tol, int prox_maxit);
-RcppExport SEXP _SGPL_sgpl_fit_cpp(SEXP XSEXP, SEXP ZSEXP, SEXP ySEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP groups_x_rSEXP, SEXP groups_z_rSEXP, SEXP max_iter_outSEXP, SEXP max_iter_inSEXP, SEXP tol_outSEXP, SEXP tol_inSEXP, SEXP t_init_rSEXP, SEXP bt_factorSEXP, SEXP bt_maxSEXP, SEXP use_screenSEXP, SEXP verboseSEXP, SEXP beta_init_rSEXP, SEXP Theta_init_rSEXP, SEXP beta0_init_rSEXP, SEXP theta0_init_rSEXP, SEXP familySEXP, SEXP status_rSEXP, SEXP prox_tolSEXP, SEXP prox_maxitSEXP) {
+Rcpp::List sgpl_fit_cpp(const arma::mat& X, const arma::mat& Z, const arma::vec& y, double lambda, double alpha, Rcpp::Nullable<arma::uvec> groups_x_r, Rcpp::Nullable<arma::uvec> groups_z_r, int max_iter_out, int max_iter_in, double tol_out, double tol_in, Rcpp::Nullable<double> t_init_r, double bt_factor, int bt_max, bool use_screen, bool verbose, Rcpp::Nullable<arma::vec> beta_init_r, Rcpp::Nullable<arma::mat> Theta_init_r, Rcpp::Nullable<double> beta0_init_r, Rcpp::Nullable<arma::vec> theta0_init_r, std::string family, Rcpp::Nullable<arma::vec> status_r, double prox_tol, int prox_maxit, bool zlinear);
+RcppExport SEXP _SGPL_sgpl_fit_cpp(SEXP XSEXP, SEXP ZSEXP, SEXP ySEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP groups_x_rSEXP, SEXP groups_z_rSEXP, SEXP max_iter_outSEXP, SEXP max_iter_inSEXP, SEXP tol_outSEXP, SEXP tol_inSEXP, SEXP t_init_rSEXP, SEXP bt_factorSEXP, SEXP bt_maxSEXP, SEXP use_screenSEXP, SEXP verboseSEXP, SEXP beta_init_rSEXP, SEXP Theta_init_rSEXP, SEXP beta0_init_rSEXP, SEXP theta0_init_rSEXP, SEXP familySEXP, SEXP status_rSEXP, SEXP prox_tolSEXP, SEXP prox_maxitSEXP, SEXP zlinearSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -140,18 +142,19 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::Nullable<arma::vec> >::type status_r(status_rSEXP);
     Rcpp::traits::input_parameter< double >::type prox_tol(prox_tolSEXP);
     Rcpp::traits::input_parameter< int >::type prox_maxit(prox_maxitSEXP);
-    rcpp_result_gen = Rcpp::wrap(sgpl_fit_cpp(X, Z, y, lambda, alpha, groups_x_r, groups_z_r, max_iter_out, max_iter_in, tol_out, tol_in, t_init_r, bt_factor, bt_max, use_screen, verbose, beta_init_r, Theta_init_r, beta0_init_r, theta0_init_r, family, status_r, prox_tol, prox_maxit));
+    Rcpp::traits::input_parameter< bool >::type zlinear(zlinearSEXP);
+    rcpp_result_gen = Rcpp::wrap(sgpl_fit_cpp(X, Z, y, lambda, alpha, groups_x_r, groups_z_r, max_iter_out, max_iter_in, tol_out, tol_in, t_init_r, bt_factor, bt_max, use_screen, verbose, beta_init_r, Theta_init_r, beta0_init_r, theta0_init_r, family, status_r, prox_tol, prox_maxit, zlinear));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_SGPL_fast_sgpl_fit_cpp6", (DL_FUNC) &_SGPL_fast_sgpl_fit_cpp6, 24},
-    {"_SGPL_compute_lambda_max_cpp", (DL_FUNC) &_SGPL_compute_lambda_max_cpp, 6},
+    {"_SGPL_fast_sgpl_fit_cpp6", (DL_FUNC) &_SGPL_fast_sgpl_fit_cpp6, 25},
+    {"_SGPL_compute_lambda_max_cpp", (DL_FUNC) &_SGPL_compute_lambda_max_cpp, 7},
     {"_SGPL_objective_sgpl_cpp", (DL_FUNC) &_SGPL_objective_sgpl_cpp, 13},
     {"_SGPL_cox_null_fit_cpp", (DL_FUNC) &_SGPL_cox_null_fit_cpp, 3},
     {"_SGPL_cox_loss_cpp", (DL_FUNC) &_SGPL_cox_loss_cpp, 3},
-    {"_SGPL_sgpl_fit_cpp", (DL_FUNC) &_SGPL_sgpl_fit_cpp, 24},
+    {"_SGPL_sgpl_fit_cpp", (DL_FUNC) &_SGPL_sgpl_fit_cpp, 25},
     {NULL, NULL, 0}
 };
 

@@ -20,7 +20,8 @@ SGPL_CV(
   tol_in = 1e-05,
   cached = TRUE,
   warmup = TRUE,
-  status = NULL
+  status = NULL,
+  zlinear = TRUE
 )
 }
 \arguments{
@@ -56,6 +57,10 @@ from \code{compute_lambda_max()} down to 0.005 times that value).}
 \item{warmup}{Logical; whether or not to use warm starts along the lambda path. Default: \code{TRUE}.}
 
 \item{status}{Event indicator; required for \code{family = "cox"}. Default: \code{NULL}.}
+
+\item{zlinear}{Logical; include the unpenalized modifier main effects
+\code{theta0}. \code{FALSE} fixes \code{theta0 = 0}, so that only the
+intercept is unpenalized. Default: \code{TRUE}.}
 }
 \value{
 Cross-validation results and selected lambdas.

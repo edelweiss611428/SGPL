@@ -172,3 +172,38 @@ test_that("SGPL_CV validates inputs", {
   expect_no_error(capture.output(SGPL_CV(X, Z, y, lambda_seq = c(0.1, 0.05), nfolds = 3, max_iter_out = 5)))
 
 })
+
+test_that("zlinear = FALSE fixes theta0 at zero for all families and solvers", {
+
+  for (fam in c("gaussian", "binomial", "cox")) {
+    yy = switch(fam, gaussian = y, binomial = yb, cox = yc)
+    ss = if (fam == "cox") st else NULL
+    g = function(...) SGPL_fit(X, Z, yy, family = fam, status = ss, verbose = FALSE, max_iter_out = 2000,
+                               tol_out = 1e-9, tol_in = 1e-9, ...)
+
+    # cached and uncached solvers agree; theta0_init is ignored
+    f1 = g(lambda = 0.02, zlinear = FALSE, theta0_init = rep(1, K))
+    f2 = g(lambda = 0.02, zlinear = FALSE, cached = FALSE)
+    expect_true(all(f1$theta0 == 0) && length(f1$theta0) == K)
+    expect_equal(f1$beta, f2$beta, tolerance = 1e-5)
+    expect_equal(f1$Theta, f2$Theta, tolerance = 1e-5)
+    expect_true(f1$monotone)
+
+    # the default includes theta0
+    expect_true(any(g(lambda = 0.02)$theta0 != 0))
+
+    # lambda_max for the model without theta0 gives the zero solution
+    lmax = compute_lambda_max(X, Z, yy, NULL, NULL, family = fam, status = ss, zlinear = FALSE)
+    f = g(lambda = lmax, zlinear = FALSE)
+    expect_true(all(f$beta == 0) && all(f$Theta == 0))
+    if (fam == "gaussian") expect_equal(f$beta0, mean(y))
+    if (fam == "binomial") expect_equal(f$beta0, qlogis(mean(yb)), tolerance = 1e-6)
+  }
+
+  capture.output(cv <- SGPL_CV(X, Z, y, nfolds = 3, lambda_seq = c(0.1, 0.05), zlinear = FALSE))
+  expect_false(cv$zlinear)
+  expect_error(fit(X, Z, y, zlinear = NA), regexp = "zlinear must be TRUE or FALSE")
+  expect_error(compute_lambda_max(X, Z, y, NULL, NULL, zlinear = "no"), regexp = "zlinear must be")
+  expect_error(SGPL_CV(X, Z, y, zlinear = NULL), regexp = "zlinear must be")
+
+})

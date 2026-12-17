@@ -10,7 +10,8 @@ using namespace Rcpp;
 double compute_lambda_max_cpp(const arma::mat& X, const arma::mat& Z,
                               const arma::vec& y, double alpha,
                               std::string family,
-                              Rcpp::Nullable<arma::vec> status_r = R_NilValue) {
+                              Rcpp::Nullable<arma::vec> status_r = R_NilValue,
+                              bool zlinear = true) {
   const int n = X.n_rows;
   const int K = Z.n_cols;
   if ((int)Z.n_rows != n || (int)y.n_elem != n)
@@ -19,14 +20,14 @@ double compute_lambda_max_cpp(const arma::mat& X, const arma::mat& Z,
   // Null residual r0
   arma::vec r;
   if (family == "gaussian") {
-    arma::mat Q = arma::orth(arma::join_rows(arma::ones<arma::vec>(n), Z));
+    arma::mat Q = arma::orth(unpenalized_design(Z, zlinear));
     r = y - Q * (Q.t() * y);
   } else if (family == "binomial") {
     double p_bar = std::min(std::max(arma::mean(y), 1e-5), 1.0 - 1e-5);
     double beta0 = std::log(p_bar / (1.0 - p_bar));
     arma::vec theta0(K, arma::fill::zeros);
     arma::vec zero_off(n, arma::fill::zeros);
-    update_intercepts_logit(Z, y, zero_off, beta0, theta0, 100, 1e-10);
+    update_intercepts_logit(Z, y, zero_off, beta0, theta0, 100, 1e-10, zlinear);
     r = y - 1.0 / (1.0 + arma::exp(-(beta0 + Z * theta0)));
   } else if (family == "cox") {
     if (status_r.isNull()) Rcpp::stop("status must be supplied for family = 'cox'");
@@ -35,7 +36,7 @@ double compute_lambda_max_cpp(const arma::mat& X, const arma::mat& Z,
     CoxData C = make_cox_data(y, status);
     arma::vec theta0(K, arma::fill::zeros);
     arma::vec zero_off(n, arma::fill::zeros);
-    if (K > 0) update_intercepts_cox(C, Z, zero_off, theta0, 100, 1e-10);
+    if (K > 0) update_intercepts_cox(C, Z, zero_off, theta0, 100, 1e-10, zlinear);
     r = -(double)n * compute_cox_psi(C, Z * theta0);
   } else {
     Rcpp::stop("family must be 'gaussian', 'binomial' or 'cox'");

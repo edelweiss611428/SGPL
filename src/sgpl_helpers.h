@@ -497,39 +497,49 @@ inline arma::mat gradient_smooth_loss_theta(
 // Unpenalized intercept blocks
 // ---------------------------------------------------------------------------
 
-// Gaussian: least-squares regression of y - X~ gamma on (1, Z)
+// Design of the unpenalized block: (1, Z), or the intercept column only when
+// zlinear = false (theta0 is then fixed at zero).
+inline arma::mat unpenalized_design(const arma::mat& Z, bool zlinear = true) {
+  arma::mat one(Z.n_rows, 1, arma::fill::ones);
+  if (!zlinear) return one;
+  return arma::join_rows(one, Z);
+}
+
+// Gaussian: least-squares regression of y - X~ gamma on (1, Z), or on the
+// intercept only when zlinear = false
 inline void update_intercepts_gaussian(
     const arma::mat& X, const arma::mat& Z, const arma::vec& y,
     const arma::vec& beta, const arma::mat& Theta,
-    double& beta0, arma::vec& theta0
+    double& beta0, arma::vec& theta0, bool zlinear = true
 ) {
-  int n = X.n_rows;
   arma::mat M = Z * Theta;
   M.each_row() += beta.t();
   arma::vec fitted_pen = arma::sum(X % M, 1);
   arma::vec r0 = y - fitted_pen;
-  arma::mat DesignMat = arma::join_rows(arma::ones<arma::vec>(n), Z);
+  arma::mat DesignMat = unpenalized_design(Z, zlinear);
   arma::vec coefs;
   bool success = arma::solve(coefs, DesignMat, r0);
   if (success) {
     beta0 = coefs(0);
-    theta0 = coefs.subvec(1, Z.n_cols);
+    if (zlinear) theta0 = coefs.subvec(1, Z.n_cols); else theta0.zeros(Z.n_cols);
     theta0.replace(arma::datum::nan, 0.0);
   }
 }
 
 // Binomial: Newton (IRLS) steps for (beta0, theta0) with offset eta_pen.
 // Step-halving guarantees that the logistic loss never increases.
+// zlinear = false: beta0 only, with theta0 fixed at zero.
 inline void update_intercepts_logit(
     const arma::mat& Z, const arma::vec& y, const arma::vec& eta_pen,
-    double& beta0, arma::vec& theta0, int max_irls = 25, double tol = 1e-8
+    double& beta0, arma::vec& theta0, int max_irls = 25, double tol = 1e-8,
+    bool zlinear = true
 ) {
   int n = Z.n_rows;
   int K = Z.n_cols;
-  arma::mat W_design = arma::join_rows(arma::ones<arma::vec>(n), Z);
-  arma::vec coefs(1 + K, arma::fill::zeros);
+  arma::mat W_design = unpenalized_design(Z, zlinear);
+  arma::vec coefs(W_design.n_cols, arma::fill::zeros);
   coefs(0) = beta0;
-  if ((int)theta0.n_elem == K) coefs.subvec(1, K) = theta0;
+  if (zlinear && (int)theta0.n_elem == K) coefs.subvec(1, K) = theta0;
 
   double loss = compute_logistic_loss(y, W_design * coefs + eta_pen);
   for (int iter = 0; iter < max_irls; iter++) {
@@ -558,19 +568,22 @@ inline void update_intercepts_logit(
     if (ch < tol) break;
   }
   beta0 = coefs(0);
-  theta0 = coefs.subvec(1, K);
+  if (zlinear) theta0 = coefs.subvec(1, K); else theta0.zeros(K);
   theta0.replace(arma::datum::nan, 0.0);
 }
 
 // Cox: Newton steps for theta0 with offset eta_pen (beta0 is not identifiable
 // and is absorbed into the baseline hazard). Step-halving guarantees that the
 // partial-likelihood loss never increases.
+// zlinear = false: nothing to estimate, theta0 is fixed at zero.
 inline void update_intercepts_cox(
     const CoxData& C, const arma::mat& Z, const arma::vec& eta_pen,
-    arma::vec& theta0, int max_newton = 25, double tol = 1e-8
+    arma::vec& theta0, int max_newton = 25, double tol = 1e-8,
+    bool zlinear = true
 ) {
   int n = Z.n_rows;
   int K = Z.n_cols;
+  if (!zlinear) { theta0.zeros(K); return; }
   if ((int)theta0.n_elem != K) theta0.zeros(K);
   double loss = compute_cox_loss(C, Z * theta0 + eta_pen);
   for (int iter = 0; iter < max_newton; ++iter) {
